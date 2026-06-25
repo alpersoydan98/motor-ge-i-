@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hub Motor — Exploded View</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:#e8e8ec;
+  overflow-x:hidden;
+}
+
+/* ─── SCROLL-DRIVEN MODE (standalone sayfa) ─── */
+.scroll-wrapper{
+  height:350vh; /* 16 kare × ~44vh aralık */
+  position:relative;
+}
+.scroll-sticky{
+  position:sticky;
+  top:0;
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+/* ─── AUTO-PLAY MODE (Google Sites iframe) ─── */
+.autoplay-wrap{
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* ─── ORTAK: görsel alanı ─── */
+.stage{
+  position:relative;
+  width:100%;
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#e8e8ec;
+}
+.stage canvas{
+  max-width:100%;
+  max-height:92vh;
+  display:block;
+  image-rendering:auto;
+}
+.stage img{display:none}
+
+/* ─── BİLGİ PANELİ (sol alt) ─── */
+.info-panel{
+  position:absolute;
+  left:40px;
+  bottom:52px;
+  z-index:10;
+  max-width:360px;
+}
+.info-eyebrow{
+  font-family:'Space Mono',monospace;
+  font-size:10px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(0,0,0,.38);
+  margin-bottom:6px;
+}
+.info-title{
+  font-size:22px;
+  font-weight:500;
+  color:#0a0a0a;
+  line-height:1.15;
+  margin-bottom:6px;
+}
+.info-desc{
+  font-size:13px;
+  color:#555;
+  line-height:1.65;
+}
+
+/* ─── İLERLEME ÇUBUĞU (alt) ─── */
+.progress-bar{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:3px;
+  background:rgba(0,0,0,.08);
+  z-index:20;
+}
+.progress-fill{
+  height:100%;
+  background:#5B21B6;
+  width:0%;
+  transition:width .1s linear;
+}
+
+/* ─── KARE SAYACI (sağ alt) ─── */
+.frame-counter{
+  position:absolute;
+  right:40px;
+  bottom:52px;
+  font-family:'Space Mono',monospace;
+  font-size:11px;
+  letter-spacing:.1em;
+  color:rgba(0,0,0,.3);
+}
+
+/* ─── SCROLL GÖSTERGESİ (sadece scroll modunda) ─── */
+.scroll-hint{
+  position:absolute;
+  right:40px;
+  top:50%;
+  transform:translateY(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  font-family:'Space Mono',monospace;
+  font-size:9px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:rgba(0,0,0,.25);
+  writing-mode:vertical-rl;
+}
+.scroll-hint::after{
+  content:'';
+  width:1px;
+  height:40px;
+  background:rgba(0,0,0,.15);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:.3;transform:scaleY(.4)}55%{opacity:1;transform:scaleY(1)}}
+
+/* ─── AUTOPLAY KONTROLLER ─── */
+.autoplay-controls{
+  position:absolute;
+  bottom:28px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:10px;
+  align-items:center;
+  z-index:20;
+}
+.ctrl-btn{
+  background:rgba(255,255,255,.85);
+  border:1px solid rgba(0,0,0,.12);
+  width:32px;height:32px;
+  border-radius:50%;
+  cursor:pointer;
+  font-size:13px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s;
+}
+.ctrl-btn:hover{background:#fff}
+.speed-label{
+  font-family:'Space Mono',monospace;
+  font-size:9px;
+  letter-spacing:.1em;
+  color:rgba(0,0,0,.35);
+}
+
+/* ─── BAŞLIK (embed'de gizlenebilir) ─── */
+.page-title{
+  position:absolute;
+  top:28px;left:40px;
+  font-family:'Space Mono',monospace;
+  font-size:10px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(0,0,0,.28);
+  z-index:10;
+}
+
+.info-panel, .frame-counter, .scroll-hint,
+.page-title, .autoplay-controls, .speed-label { display: none !important; }
+</style>
+</head>
+<body>
+
+<script>
+/*
+  ╔═══════════════════════════════════════════════════════╗
+  ║  KARE SIRASI — İstediğin sıraya göre düzenle:        ║
+  ║  motor9 = assembled (başlangıç)                      ║
+  ║  motor1 = fully exploded (son kare)                  ║
+  ╚═══════════════════════════════════════════════════════╝
+*/
+const FRAMES = [
+  /* Kare sırası: assembled → exploded */
+  /* Yan görünüm (montaj → ayrışma) */
+  { src:'motor9.JPG',  label:'Tamamlanmış Hub Motor',      desc:'Yerli tasarım BLDC in-wheel hub motor. Dişli kutusu gerektirmeksizin tekerlek göbeğine entegre.' },
+  { src:'motor10.JPG', label:'Montaj Görünümü',            desc:'Motor kapağı, stator ve rotor ana bileşenleri oluşturur.' },
+  { src:'motor11.JPG', label:'Kapak Plakası',              desc:'Alüminyum kapak plakası mil yataklarını barındırır.' },
+  { src:'motor12.JPG', label:'Kapak Ayrılıyor',            desc:'Kapak plakası statordan ayrılıyor — iç yapı görünür hale geliyor.' },
+  { src:'motor13.JPG', label:'Rotor Halkası',              desc:'Dış rotor halkası içinde kalıcı NdFeB mıknatıslar yerleştirilmiş.' },
+  { src:'motor14.JPG', label:'Stator Ortaya Çıkıyor',      desc:'Stator, tekerlek jantına bağlı rotor içinde dönmeksizin sabit durur.' },
+  { src:'motor15.JPG', label:'Stator Yapısı',              desc:'Stator üzerindeki çentikler bakır bobinlerin sarıldığı alanlardır.' },
+  { src:'motor16.JPG', label:'3 Ana Bileşen',              desc:'Kapak plakası · Stator + bakır bobinler · Rotor + jant' },
+  /* Ön/3D görünüm (ayrışmış → montaj) */
+  { src:'motor1.JPG',  label:'Tam Patlatılmış Görünüm',   desc:'Sol: kapak plakası · Orta: stator disk · Sağ: rotor + jant + lastik.' },
+  { src:'motor2.JPG',  label:'Montaj Başlıyor',            desc:'Bileşenler ortak eksen üzerinde hizalanıyor.' },
+  { src:'motor3.JPG',  label:'Stator Konumlanıyor',        desc:'Stator disk, rotor muhafazasına doğru ilerliyor.' },
+  { src:'motor4.JPG',  label:'Stator Yerleşiyor',          desc:'Stator, rotor içine giriyor; hava aralığı minimize ediliyor.' },
+  { src:'motor5.JPG',  label:'Rotor Halkası Kapanıyor',    desc:'Dış rotor halkası stator etrafını sarıyor.' },
+  { src:'motor6.JPG',  label:'Kapak Yaklaşıyor',           desc:'Kapak plakası sistemi kapatıyor; mil yatakları hizalanıyor.' },
+  { src:'motor7.JPG',  label:'Son Montaj',                 desc:'Kapak cıvataları torqlanıyor, motor muhafazası kapatılıyor.' },
+  { src:'motor8.JPG',  label:'Motor Hazır',                desc:'Tamamlanmış hub motor tekerlek içine entegre edilmeye hazır.' },
+];
+
+/* ─── MODU ALGILA: iframe mi, standalone mı? ─── */
+const IS_IFRAME = window !== window.top;
+
+/* ─── GÖRSEL ÖN YÜKLEME ─── */
+let loadedCount = 0;
+const preloaded = FRAMES.map((f, i) => {
+  const img = new Image();
+  img.src = f.src;
+  img.onload = () => { loadedCount++; if(loadedCount === FRAMES.length) onAllLoaded(); };
+  return img;
+});
+
+let currentFrame = 0;
+
+function onAllLoaded() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('main').style.display = 'block';
+  if (IS_IFRAME) initAutoPlay();
+  else initScroll();
+}
+
+/* ─────────────────────────────────────────────────
+   A) SCROLL-DRIVEN MOD (GitHub Pages / standalone)
+─────────────────────────────────────────────────*/
+function initScroll() {
+  document.getElementById('scroll-mode').style.display = 'block';
+
+  const wrapper   = document.getElementById('scroll-wrapper');
+  const canvas    = document.getElementById('frameCanvas');
+  const ctx       = canvas.getContext('2d');
+  const titleEl   = document.getElementById('infoTitle');
+  const descEl    = document.getElementById('infoDesc');
+  const eyebEl    = document.getElementById('infoEyebrow');
+  const fillEl    = document.getElementById('progressFill');
+  const counterEl = document.getElementById('frameCounter');
+
+  function drawFrame(idx) {
+    const img = preloaded[idx];
+    canvas.width  = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    titleEl.textContent   = FRAMES[idx].label;
+    descEl.textContent    = FRAMES[idx].desc;
+    eyebEl.textContent    = `Bileşen ${String(idx+1).padStart(2,'0')} / ${FRAMES.length}`;
+    counterEl.textContent = `${idx+1} / ${FRAMES.length}`;
+  }
+
+  drawFrame(0);
+
+  window.addEventListener('scroll', () => {
+    const rect  = wrapper.getBoundingClientRect();
+    const total = wrapper.offsetHeight - window.innerHeight;
+    const p     = Math.max(0, Math.min(1, -rect.top / total));
+    const idx   = Math.min(FRAMES.length - 1, Math.floor(p * FRAMES.length));
+
+    if (idx !== currentFrame) {
+      currentFrame = idx;
+      drawFrame(idx);
+    }
+    fillEl.style.width = (p * 100) + '%';
+  }, { passive: true });
+}
+
+/* ─────────────────────────────────────────────
+   B) AUTOPLAY MOD (Google Sites iframe embed)
+─────────────────────────────────────────────*/
+let autoTimer = null;
+let autoIdx = 0;
+let autoSpeed = 900; // ms per frame
+let autoDir = 1;    // 1 = forward, -1 = reverse
+
+function initAutoPlay() {
+  document.getElementById('autoplay-mode').style.display = 'block';
+  setFrame(0);
+  startAuto();
+}
+
+let autoCanvas, autoCtx;
+function setFrame(idx) {
+  autoIdx = Math.max(0, Math.min(FRAMES.length - 1, idx));
+  if (!autoCanvas) {
+    autoCanvas = document.getElementById('frameCanvasAuto');
+    autoCtx    = autoCanvas.getContext('2d');
+  }
+  const img = preloaded[autoIdx];
+  autoCanvas.width  = img.naturalWidth;
+  autoCanvas.height = img.naturalHeight;
+  autoCtx.clearRect(0, 0, autoCanvas.width, autoCanvas.height);
+  autoCtx.drawImage(img, 0, 0);
+
+  document.getElementById('infoTitleAuto').textContent   = FRAMES[autoIdx].label;
+  document.getElementById('infoDescAuto').textContent    = FRAMES[autoIdx].desc;
+  document.getElementById('infoEyebrowAuto').textContent = `Bileşen ${String(autoIdx+1).padStart(2,'0')} / ${FRAMES.length}`;
+  document.getElementById('frameCounterAuto').textContent= `${autoIdx+1} / ${FRAMES.length}`;
+  document.getElementById('progressFillAuto').style.width= ((autoIdx/(FRAMES.length-1))*100)+'%';
+}
+
+function startAuto() {
+  clearInterval(autoTimer);
+  autoTimer = setInterval(() => {
+    autoIdx += autoDir;
+    if (autoIdx >= FRAMES.length) { autoDir = -1; autoIdx = FRAMES.length - 2; }
+    if (autoIdx < 0)              { autoDir = 1;  autoIdx = 1; }
+    setFrame(autoIdx);
+  }, autoSpeed);
+}
+
+function pauseAuto() { clearInterval(autoTimer); autoTimer = null; }
+function toggleAuto() {
+  if (autoTimer) { pauseAuto(); document.getElementById('playBtn').textContent = '▶'; }
+  else { startAuto(); document.getElementById('playBtn').textContent = '⏸'; }
+}
+function prevFrame() { pauseAuto(); document.getElementById('playBtn').textContent = '▶'; setFrame(autoIdx - 1); }
+function nextFrame() { pauseAuto(); document.getElementById('playBtn').textContent = '▶'; setFrame(autoIdx + 1); }
+function setSpeed(ms) {
+  autoSpeed = ms;
+  if (autoTimer) { startAuto(); }
+  document.getElementById('speedLabel').textContent =
+    ms <= 400 ? 'Hızlı' : ms <= 900 ? 'Normal' : 'Yavaş';
+}
+</script>
+
+<!-- ── YÜKLENİYOR ── -->
+<div id="loading" style="height:100vh;display:flex;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.15em;
+  text-transform:uppercase;color:rgba(0,0,0,.35)">
+  Görseller yükleniyor…
+</div>
+
+<!-- ── ANA KAPSAYICI ── -->
+<div id="main" style="display:none">
+
+  <!-- ═══════════════════════════════════
+       A) SCROLL-DRIVEN (standalone mod)
+  ═══════════════════════════════════ -->
+  <div id="scroll-mode" style="display:none">
+    <div class="scroll-wrapper" id="scroll-wrapper">
+      <div class="scroll-sticky">
+        <div class="stage">
+          <div class="page-title">Quantum Team · Hub Motor</div>
+
+          <canvas id="frameCanvas"></canvas>
+
+          <div class="info-panel">
+            <div class="info-eyebrow" id="infoEyebrow">Bileşen 01 / 16</div>
+            <div class="info-title"   id="infoTitle">Tamamlanmış Hub Motor</div>
+            <div class="info-desc"    id="infoDesc">
+              Yerli tasarım BLDC in-wheel hub motor. Dişli kutusu gerektirmeksizin tekerlek göbeğine entegre.
+            </div>
+          </div>
+
+          <div class="frame-counter" id="frameCounter">1 / 16</div>
+          <div class="scroll-hint">Kaydır</div>
+
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sonrasına içerik eklenebilir -->
+    <div style="height:100vh;display:flex;align-items:center;justify-content:center;
+      flex-direction:column;gap:16px;padding:48px;text-align:center">
+      <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.2em;
+        text-transform:uppercase;color:rgba(255,255,255,.3)">Devam Et ↓</div>
+      <div style="font-size:14px;color:#444;line-height:1.7;max-width:480px">
+        BLDC in-wheel hub motor ekip tarafından tasarlandı ve üretildi.
+        SolidWorks CAD'den bakır stator sarımına, NdFeB mıknatıs montajından
+        tekerlek entegrasyonuna kadar tüm süreç yerli kaynaklarla yürütüldü.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       B) AUTOPLAY (Google Sites iframe)
+  ═══════════════════════════════════ -->
+  <div id="autoplay-mode" style="display:none">
+    <div class="autoplay-wrap">
+      <div class="stage" style="height:100vh">
+        <div class="page-title">Quantum Team · Hub Motor</div>
+
+        <canvas id="frameCanvasAuto"></canvas>
+
+        <div class="info-panel">
+          <div class="info-eyebrow" id="infoEyebrowAuto">Bileşen 01 / 16</div>
+          <div class="info-title"   id="infoTitleAuto">Tamamlanmış Hub Motor</div>
+          <div class="info-desc"    id="infoDescAuto">
+            Yerli tasarım BLDC in-wheel hub motor.
+          </div>
+        </div>
+
+        <div class="frame-counter" id="frameCounterAuto">1 / 16</div>
+
+        <!-- Autoplay kontrolleri -->
+        <div class="autoplay-controls">
+          <button class="ctrl-btn" onclick="prevFrame()" title="Önceki">‹</button>
+          <button class="ctrl-btn" id="playBtn" onclick="toggleAuto()" title="Oynat/Durdur">⏸</button>
+          <button class="ctrl-btn" onclick="nextFrame()" title="Sonraki">›</button>
+          <div class="speed-label">|</div>
+          <button class="ctrl-btn" onclick="setSpeed(1800)" title="Yavaş" style="font-size:10px">◉</button>
+          <button class="ctrl-btn" onclick="setSpeed(900)"  title="Normal" style="font-size:10px">◉◉</button>
+          <button class="ctrl-btn" onclick="setSpeed(350)"  title="Hızlı"  style="font-size:10px">◉◉◉</button>
+          <span class="speed-label" id="speedLabel">Normal</span>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFillAuto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
